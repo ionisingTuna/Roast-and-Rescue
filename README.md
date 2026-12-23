@@ -19,6 +19,12 @@ Pairing rigorous analytics with witty constructive roasts, the app simulates how
 
 ---
 
+## Screenshots
+
+![Roast & Rescue dashboard showing the fictional profile’s score of 42 out of 100 beside its category breakdown](./sample-profile-report.png)
+
+The bundled fictional profile, assessed locally without a GitHub sign-in.
+
 ## ✨ Key Features
 
 - **📊 Deterministic 100-Point Rubric**:
