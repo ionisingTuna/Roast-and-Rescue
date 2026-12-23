@@ -10,12 +10,8 @@ import {
   CheckCircle2,
   ExternalLink,
   Edit3,
-  Copy,
-  Check,
-  Code2,
 } from 'lucide-react';
 import { StoredScan } from '../types/analysis.ts';
-import { SUPABASE_PROJECT_URL, SUPABASE_SQL_SCHEMA } from '../lib/supabase.ts';
 
 interface DatabaseVaultModalProps {
   scans: StoredScan[];
@@ -44,8 +40,6 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
   const [editNotes, setEditNotes] = useState('');
   const [editTagsInput, setEditTagsInput] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [showSqlSchema, setShowSqlSchema] = useState(false);
-  const [copiedSql, setCopiedSql] = useState(false);
 
   // New item form state
   const [newUsername, setNewUsername] = useState('');
@@ -110,13 +104,12 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
       id: `scan-${newUsername.trim().toLowerCase()}-${Date.now()}`,
       username: newUsername.trim().replace(/^@/, ''),
       avatarUrl: `https://github.com/${newUsername.trim().replace(/^@/, '')}.png`,
-      score: Number(newScore) || 50,
+      score: newScore,
       grade,
       scannedAt: new Date().toISOString(),
       headlineRoast: `Custom portfolio database entry for @${newUsername.trim()}`,
       notes: newNotes,
       tags: tagsArray,
-      syncedToCloud: true,
     };
 
     onAddManualScan(record);
@@ -125,21 +118,11 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
     setShowAddForm(false);
   };
 
-  const copySqlSchema = async () => {
-    try {
-      await navigator.clipboard.writeText(SUPABASE_SQL_SCHEMA);
-      setCopiedSql(true);
-      setTimeout(() => setCopiedSql(false), 2000);
-    } catch {
-      // Ignore
-    }
-  };
-
   const exportToJson = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(scans, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `supabase-scans-export-${Date.now()}.json`);
+    downloadAnchor.setAttribute('download', `roast-rescue-scans-${Date.now()}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -161,7 +144,7 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `supabase-scans-export-${Date.now()}.csv`);
+    link.setAttribute('download', `roast-rescue-scans-${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -195,18 +178,10 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="vault-modal-title" className="text-xl sm:text-2xl font-black tracking-tight">
-                  Supabase Data Storage
+                  Database Vault
                 </h2>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-400">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                  <span>Connected: edmtuwlsyehfbhtzreax</span>
-                </span>
               </div>
-              <div className={`text-xs mt-1 flex flex-wrap items-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                <span className="font-mono text-[11px] text-cyan-300">{SUPABASE_PROJECT_URL}</span>
-                <span aria-hidden="true">•</span>
-                <span>Cloud sync active for audit scans, battle records, and profiles</span>
-              </div>
+              <p className="mt-1 text-xs">Records and notes stay in this browser. Export a copy to keep a backup.</p>
             </div>
           </div>
           <button
@@ -219,80 +194,6 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-
-        {/* Supabase Integration Banner */}
-        <div
-          className={`px-4 sm:px-6 py-3 border-b flex flex-wrap items-center justify-between gap-3 text-xs ${
-            isDark ? 'bg-[#0B1020] border-[#232F46]' : 'bg-slate-100 border-slate-200'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-emerald-400">⚡ Supabase Integration:</span>
-            <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
-              Auto-persisting audits &amp; custom benchmarks to Supabase tables.
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowSqlSchema(!showSqlSchema)}
-              aria-expanded={showSqlSchema}
-              className="text-cyan-300 hover:underline flex items-center gap-1 font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-md px-1"
-            >
-              <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{showSqlSchema ? 'Hide SQL Script' : 'Supabase SQL Setup'}</span>
-            </button>
-            <span className="text-slate-600" aria-hidden="true">|</span>
-            <a
-              href="https://supabase.com/dashboard/project/edmtuwlsyehfbhtzreax/editor"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open Supabase Project Dashboard in new tab"
-              className="text-slate-400 hover:text-white flex items-center gap-1 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-md px-1"
-            >
-              <span>Supabase Dashboard</span>
-              <ExternalLink className="w-3 h-3" aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-
-        {/* Optional Expandable SQL Schema Box */}
-        {showSqlSchema && (
-          <div
-            className={`p-4 border-b space-y-2 animate-fadeIn ${
-              isDark ? 'bg-[#080D1A] border-[#232F46]' : 'bg-slate-50 border-slate-200'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="font-bold text-xs text-emerald-400">SQL Table Schema (Optional)</span>
-                <p className="text-[11px] text-slate-400">
-                  Run this in your Supabase SQL Editor if you want dedicated SQL tables (audit_scans, battle_records, etc.) with RLS policies:
-                </p>
-              </div>
-              <button
-                onClick={copySqlSchema}
-                aria-label="Copy Supabase SQL Schema to clipboard"
-                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-              >
-                {copiedSql ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Copy SQL Schema</span>
-                  </>
-                )}
-              </button>
-            </div>
-            <pre className="p-3 rounded-xl bg-[#030712] border border-[#1E293B] text-[11px] font-mono text-cyan-200 max-h-36 overflow-y-auto whitespace-pre-wrap select-all">
-              {SUPABASE_SQL_SCHEMA}
-            </pre>
-          </div>
-        )}
 
         {/* Action & Filter Bar */}
         <div
@@ -495,7 +396,7 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
                 type="submit"
                 className="px-4 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
-                Save Record to Cloud
+                Save Record
               </button>
             </div>
           </form>
@@ -510,7 +411,7 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
               <p className={`text-xs max-w-sm mx-auto ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {searchQuery || selectedTag !== 'all'
                   ? 'No records match your search filters.'
-                  : 'Audit any GitHub profile or click "Add Record" to start storing data in your Supabase project.'}
+                  : 'Audit any GitHub profile or click "Add Record" to start saving records in this browser.'}
               </p>
             </div>
           ) : (
@@ -690,7 +591,7 @@ export const DatabaseVaultModal: React.FC<DatabaseVaultModalProps> = ({
         >
           <div className="flex items-center gap-2">
             <span className="font-mono font-bold text-white">{scans.length}</span>
-            <span>total records securely stored in Supabase &amp; Firestore</span>
+            <span>records stored in this browser</span>
           </div>
           {scans.length > 0 && (
             <button

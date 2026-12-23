@@ -1,33 +1,32 @@
 import React, { useState } from 'react';
 import { RescuePlanItem } from '../types/analysis.ts';
-import { CheckSquare, Square, ChevronDown, ChevronUp, Sparkles, CloudCheck } from 'lucide-react';
+import { readRescueProgress, saveRescueProgress } from '../lib/databaseService.ts';
+import { CheckSquare, Square, ChevronDown, ChevronUp, Sparkles, HardDrive } from 'lucide-react';
 
 interface RescuePlanViewProps {
   rescuePlan: RescuePlanItem[];
   username: string;
   onGenerateProfileReadme: () => void;
-  onSaveProgressToCloud?: (completedIds: string[]) => void;
   isDark?: boolean;
 }
 
 export const RescuePlanView: React.FC<RescuePlanViewProps> = ({
   rescuePlan,
   onGenerateProfileReadme,
-  onSaveProgressToCloud,
+  username,
   isDark = true,
 }) => {
-  const [completedIds, setCompletedIds] = useState<Record<string, boolean>>({});
+  const [completedIds, setCompletedIds] = useState(() => new Set(readRescueProgress(username)));
+  const [progressSaved, setProgressSaved] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(rescuePlan[0]?.id || null);
   const [filter, setFilter] = useState<'all' | 'high-impact' | 'quick-wins'>('all');
 
-  const toggleCheck = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const updated = { ...completedIds, [id]: !completedIds[id] };
+  const toggleCheck = (id: string) => {
+    const updated = new Set(completedIds);
+    if (updated.has(id)) updated.delete(id);
+    else updated.add(id);
     setCompletedIds(updated);
-    if (onSaveProgressToCloud) {
-      const activeIds = Object.keys(updated).filter((k) => updated[k]);
-      onSaveProgressToCloud(activeIds);
-    }
+    setProgressSaved(saveRescueProgress(username, [...updated]));
   };
 
   const toggleExpand = (id: string) => {
@@ -40,7 +39,7 @@ export const RescuePlanView: React.FC<RescuePlanViewProps> = ({
     return true;
   });
 
-  const completedCount = Object.values(completedIds).filter(Boolean).length;
+  const completedCount = rescuePlan.filter((item) => completedIds.has(item.id)).length;
   const progressPercent = rescuePlan.length > 0 ? Math.round((completedCount / rescuePlan.length) * 100) : 0;
 
   return (
@@ -61,7 +60,7 @@ export const RescuePlanView: React.FC<RescuePlanViewProps> = ({
             </span>
           </div>
           <p className={`text-xs sm:text-sm mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            Prioritized by ROI (Impact vs Effort). Checked items are automatically saved to your cloud database.
+            Prioritized by ROI (Impact vs Effort). Checked items are saved in this browser.
           </p>
         </div>
 
@@ -76,8 +75,8 @@ export const RescuePlanView: React.FC<RescuePlanViewProps> = ({
               <div className={`text-[10px] font-mono flex items-center gap-1 justify-end ${
                 isDark ? 'text-slate-400' : 'text-slate-500'
               }`}>
-                <CloudCheck className="w-3 h-3 text-emerald-400" aria-hidden="true" />
-                <span>Cloud Synced</span>
+                <HardDrive className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+                <span role="status">{progressSaved ? 'Browser storage' : 'Progress not saved'}</span>
               </div>
             </div>
             <div
@@ -162,7 +161,7 @@ export const RescuePlanView: React.FC<RescuePlanViewProps> = ({
 
       <div className="mt-4 space-y-2.5">
         {filteredItems.map((item, idx) => {
-          const isDone = Boolean(completedIds[item.id]);
+          const isDone = completedIds.has(item.id);
           const isExpanded = expandedId === item.id;
           let impactBadge = isDark
             ? 'bg-[#1C263D] text-slate-200 border-[#2E3C5B]'
@@ -189,18 +188,8 @@ export const RescuePlanView: React.FC<RescuePlanViewProps> = ({
               <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
-                    onClick={(e) => toggleCheck(item.id, e)}
-                    onKeyDown={(e) => {
-                      if (e.key === ' ' || e.key === 'Enter') {
-                        e.preventDefault();
-                        const updated = { ...completedIds, [item.id]: !completedIds[item.id] };
-                        setCompletedIds(updated);
-                        if (onSaveProgressToCloud) {
-                          const activeIds = Object.keys(updated).filter((k) => updated[k]);
-                          onSaveProgressToCloud(activeIds);
-                        }
-                      }
-                    }}
+                    type="button"
+                    onClick={() => toggleCheck(item.id)}
                     role="checkbox"
                     aria-checked={isDone}
                     aria-label={`Mark task "${item.title}" as ${isDone ? 'incomplete' : 'complete'}`}

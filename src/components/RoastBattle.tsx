@@ -53,7 +53,7 @@ export const RoastBattle: React.FC<RoastBattleProps> = ({
 
       setBattleResult({ factsA, factsB, winner, verdict });
 
-      // Save Battle Duel outcome to Cloud Database
+      // Save the battle result in this browser
       const record: BattleRecord = {
         id: `battle-${Date.now()}`,
         userA: factsA.username,
@@ -64,7 +64,7 @@ export const RoastBattle: React.FC<RoastBattleProps> = ({
         verdict,
         createdAt: new Date().toISOString(),
       };
-      saveBattleToDatabase(record).catch(console.error);
+      saveBattleToDatabase(record);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to execute Roast Battle.');
     } finally {
@@ -85,7 +85,7 @@ export const RoastBattle: React.FC<RoastBattleProps> = ({
           Roast Battle
         </h2>
         <p className="text-slate-400 text-sm mt-2 max-w-lg mx-auto">
-          Put two usernames in the arena. Our deterministic scoring engine compares their repositories, documentation, and Git hygiene, persisting battle duels to the cloud.
+          Put two usernames in the arena. Our deterministic scoring engine compares their repositories, documentation, and Git hygiene and keeps battle results in this browser.
         </p>
       </div>
 

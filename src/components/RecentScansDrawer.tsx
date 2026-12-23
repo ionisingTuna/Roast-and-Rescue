@@ -36,7 +36,7 @@ export const RecentScansDrawer: React.FC<RecentScansDrawerProps> = ({
 
         {onOpenDatabaseVault && (
           <div className="p-3 bg-[#0B1020] border-b border-[#232F46] flex items-center justify-between">
-            <span className="text-xs text-slate-400">Stored in Cloud Database:</span>
+            <span className="text-xs text-slate-400">Saved in this browser:</span>
             <button
               onClick={() => {
                 onClose();
@@ -141,7 +141,7 @@ export const RecentScansDrawer: React.FC<RecentScansDrawerProps> = ({
               </div>
             ) : (
               <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 font-mono">{scans.length} saved in cloud</span>
+                <span className="text-xs text-slate-500 font-mono">{scans.length} saved in this browser</span>
                 <button
                   onClick={() => setConfirmClear(true)}
                   className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1.5 transition-colors cursor-pointer"

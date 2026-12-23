@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
         isDark ? 'border-[#232F46] bg-[#0B1020]/90' : 'border-slate-200 bg-white/90 shadow-sm'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div className="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:min-h-16">
         {/* Left: Brand Logo & Title */}
         <div className="flex items-center gap-2">
           <button
@@ -83,18 +83,18 @@ export const Header: React.FC<HeaderProps> = ({
                 <LifeBuoy className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
               </div>
               <div
-                className={`text-[11px] mt-0.5 font-mono hidden xs:block ${
+                className={`text-[11px] mt-0.5 font-mono ${
                   isDark ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
-                Portfolio Audit &amp; Cloud Vault
+                v0.1.0
               </div>
             </div>
           </button>
         </div>
 
         {/* Center / Right Navigation */}
-        <nav aria-label="Main application navigation" className="flex items-center gap-1.5 sm:gap-2">
+        <nav aria-label="Main application navigation" className="flex w-full flex-wrap items-center gap-1.5 sm:gap-2 lg:w-auto">
           {/* Home Nav */}
           <button
             onClick={() => {
@@ -116,10 +116,10 @@ export const Header: React.FC<HeaderProps> = ({
             <span>Home</span>
           </button>
 
-          {/* Cloud Database Storage Vault Button */}
+          {/* Database Vault Button */}
           <button
             onClick={onOpenDatabaseVault}
-            aria-label={`Open Cloud Database Vault, ${scanCount} scans stored`}
+            aria-label={`Open Database Vault, ${scanCount} scans stored`}
             aria-haspopup="dialog"
             className={`px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
               currentView === 'database'
@@ -132,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Database className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-            <span className="font-semibold">Database Vault</span>
+            <span className="font-semibold">Vault</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-cyan-500/20 text-cyan-300" aria-hidden="true">
               {scanCount}
             </span>
@@ -266,7 +266,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
               <button
                 onClick={onLogout}
-                aria-label="Log Out of account"
+                aria-label="Close local profile"
                 className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -275,12 +275,12 @@ export const Header: React.FC<HeaderProps> = ({
           ) : (
             <button
               onClick={onOpenLogin}
-              aria-label="Log in or create a free account"
+              aria-label="Set up a local profile"
               aria-haspopup="dialog"
               className="px-3 sm:px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm bg-white hover:bg-slate-100 text-black border border-slate-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
               <User className="w-3.5 h-3.5 text-black" aria-hidden="true" />
-              <span>Log In</span>
+              <span>Local profile</span>
             </button>
           )}
         </nav>

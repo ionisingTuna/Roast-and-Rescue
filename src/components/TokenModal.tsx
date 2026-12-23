@@ -75,7 +75,7 @@ export const TokenModal: React.FC<TokenModalProps> = ({
             GitHub restricts public, unauthenticated IP requests to only <strong>60 requests per hour</strong>. Supplying a free Personal Access Token (classic or fine-grained) increases your quota to <strong>5,000 requests per hour</strong>.
           </p>
           <p className="text-slate-400">
-            <strong>No scopes required!</strong> Roast &amp; Rescue only reads public GitHub repositories.
+            Use an unscoped token for public data. It stays in this tab’s memory and is cleared on reload.
           </p>
         </div>
 
