@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
@@ -11,7 +11,7 @@ import {
   Swords,
   AlertCircle,
   Database,
-  CloudCheck,
+  Check,
 } from 'lucide-react';
 import { FactsBundle, NarrativeResult, RoastIntensity, StoredScan, UserSession } from './types/analysis.ts';
 import { Header } from './components/Header.tsx';
@@ -56,12 +56,10 @@ import {
   fetchScansFromDatabase,
   deleteScanFromDatabase,
   updateScanNotesAndTags,
-  saveUserProfileToDatabase,
-  saveRescueProgressToDatabase,
+  clearScansFromDatabase,
 } from './lib/databaseService.ts';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
-const LOCAL_STORAGE_SCANS_KEY = 'roast_rescue_scans_v2';
 const LOCAL_STORAGE_USER_KEY = 'roast_rescue_user_v2';
 
 export default function App() {
@@ -101,8 +99,11 @@ export default function App() {
   const [narrativeLoading, setNarrativeLoading] = useState(false);
   const [apiError, setApiError] = useState<{ code: string; message: string; resetTime?: string } | null>(null);
 
-  // Stored Scans (from Cloud Database + Local Storage)
-  const [storedScans, setStoredScans] = useState<StoredScan[]>([]);
+  // Browser history
+  const [storedScans, setStoredScans] = useState<StoredScan[]>(fetchScansFromDatabase);
+  const requestId = useRef(0);
+  const openedSharedLink = useRef(false);
+  const [scanSaved, setScanSaved] = useState(false);
   const [previousScore, setPreviousScore] = useState<number | undefined>(undefined);
 
   // Modals & Drawers
@@ -142,7 +143,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Load theme, user, and fetch cloud database records on mount
+  // Load browser preferences on mount
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('roast_theme') as 'dark' | 'light';
@@ -164,28 +165,11 @@ export default function App() {
     }
 
     try {
-      const savedToken = localStorage.getItem('roast_github_token');
-      if (savedToken) {
-        setGithubToken(savedToken);
-      }
+      // Remove tokens persisted by earlier builds. New tokens live in memory only.
+      localStorage.removeItem('roast_github_token');
     } catch {
-      // Ignore
+      // Storage may be unavailable in this browser.
     }
-
-    // Load from Firestore / Supabase Database with local fallback
-    fetchScansFromDatabase()
-      .then((scans) => {
-        setStoredScans(scans);
-      })
-      .catch((err) => {
-        console.warn('Initial cloud scans fetch error, using local storage:', err);
-        try {
-          const data = localStorage.getItem(LOCAL_STORAGE_SCANS_KEY);
-          if (data) setStoredScans(JSON.parse(data));
-        } catch {
-          // Ignore
-        }
-      });
   }, []);
 
   const toggleTheme = () => {
@@ -207,8 +191,7 @@ export default function App() {
     } catch {
       // Ignore
     }
-    saveUserProfileToDatabase(user).catch(console.error);
-    showToast(`Signed in as @${user.username} • Cloud sync active`);
+    showToast(`Using @${user.username} in this browser`);
   };
 
   const handleLogout = () => {
@@ -218,7 +201,7 @@ export default function App() {
     } catch {
       // Ignore
     }
-    showToast('Signed out successfully');
+    showToast('Local profile closed');
   };
 
   const handleQuickDemoLogin = () => {
@@ -233,45 +216,29 @@ export default function App() {
     handleLoginSuccess(session);
   };
 
-  const handleDeleteScan = async (id: string) => {
-    const updated = storedScans.filter((s) => s.id !== id);
-    setStoredScans(updated);
-    await deleteScanFromDatabase(id);
-    showToast('Record removed from database');
+  const updateHistory = (saved: boolean, success: string) => {
+    if (saved) setStoredScans(fetchScansFromDatabase());
+    showToast(saved ? success : 'Browser storage is unavailable. The change was not saved.');
   };
 
-  const handleClearAllHistory = async () => {
-    const currentList = [...storedScans];
-    setStoredScans([]);
-    try {
-      localStorage.removeItem(LOCAL_STORAGE_SCANS_KEY);
-      for (const item of currentList) {
-        await deleteScanFromDatabase(item.id);
-      }
-    } catch {
-      // Ignore
-    }
-    showToast('All database records cleared');
-  };
+  const handleDeleteScan = (id: string) =>
+    updateHistory(deleteScanFromDatabase(id), 'Record removed from this browser');
 
-  const handleUpdateNotesAndTags = async (id: string, notes: string, tags: string[]) => {
-    const updated = storedScans.map((s) => (s.id === id ? { ...s, notes, tags } : s));
-    setStoredScans(updated);
-    await updateScanNotesAndTags(id, notes, tags);
-    showToast('Record notes & tags updated in cloud database');
-  };
+  const handleClearAllHistory = () =>
+    updateHistory(clearScansFromDatabase(), 'Scan history cleared in this browser');
 
-  const handleAddManualScan = async (scan: StoredScan) => {
-    const updated = [scan, ...storedScans.filter((s) => s.id !== scan.id)];
-    setStoredScans(updated);
-    await saveScanToDatabase(scan, currentUser?.username || 'anonymous');
-    showToast(`Record for @${scan.username} saved to cloud database`);
-  };
+  const handleUpdateNotesAndTags = (id: string, notes: string, tags: string[]) =>
+    updateHistory(updateScanNotesAndTags(id, notes, tags), 'Notes and tags updated');
 
-  const saveScan = (factsData: FactsBundle, headline?: string) => {
-    const existing = storedScans.find((s) => s.username.toLowerCase() === factsData.username.toLowerCase());
-    const newScan: StoredScan = {
-      id: `scan-${factsData.username.toLowerCase()}-${Date.now()}`,
+  const handleAddManualScan = (scan: StoredScan) =>
+    updateHistory(saveScanToDatabase(scan), `Record for @${scan.username} saved in this browser`);
+
+  const saveScan = (factsData: FactsBundle, headline: string) => {
+    const previous = fetchScansFromDatabase().find(
+      (scan) => scan.username.toLowerCase() === factsData.username.toLowerCase(),
+    );
+    const saved = saveScanToDatabase({
+      id: `scan-${crypto.randomUUID()}`,
       username: factsData.username,
       avatarUrl: `https://github.com/${factsData.username}.png`,
       score: factsData.totalScore,
@@ -279,32 +246,20 @@ export default function App() {
       scannedAt: new Date().toISOString(),
       headlineRoast: headline,
       tags: ['audit', factsData.grade.toLowerCase().replace(/\s+/g, '-')],
-      syncedToCloud: true,
-    };
-
-    const updated = [
-      newScan,
-      ...storedScans.filter((s) => s.username.toLowerCase() !== factsData.username.toLowerCase()),
-    ].slice(0, 30);
-    setStoredScans(updated);
-
-    // Save to Cloud Database
-    saveScanToDatabase(newScan, currentUser?.username || 'anonymous').catch(console.error);
-
-    if (existing && factsData.totalScore > existing.score) {
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
+    }, true);
+    setScanSaved(saved);
+    if (saved) setStoredScans(fetchScansFromDatabase());
+    if (previous && factsData.totalScore > previous.score && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
     }
   };
 
   // Profile Analysis Computation Engine
   const executeAnalysis = useCallback(
     async (username: string, token?: string): Promise<FactsBundle> => {
+      if (!USERNAME_REGEX.test(username)) throw new Error('Enter a valid GitHub username.');
       const cleanUser = username.toLowerCase();
-      if (DEMO_PROFILES[cleanUser]) {
+      if (Object.hasOwn(DEMO_PROFILES, cleanUser)) {
         return DEMO_PROFILES[cleanUser];
       }
 
@@ -324,19 +279,10 @@ export default function App() {
 
       const candidateRepos = sortedRepos.slice(0, 6);
       const analyzedTopRepos = await Promise.all(
-        candidateRepos.map(async (r) => {
-          try {
-            const details = await fetchRepoDetails(username, r.name, r.default_branch || 'main', activeToken);
-            return analyzeRepoHealth(r, details);
-          } catch {
-            return analyzeRepoHealth(r, {
-              readmeContent: null,
-              languages: {},
-              treeFiles: [],
-              recentCommits: [],
-            });
-          }
-        })
+        candidateRepos.map(async (repo) => analyzeRepoHealth(
+          repo,
+          await fetchRepoDetails(user.login, repo.name, repo.default_branch || 'main', activeToken),
+        )),
       );
 
       const metrics = computeProfileMetrics(user, allRepos, analyzedTopRepos, profileReadme, publicEvents);
@@ -363,7 +309,7 @@ export default function App() {
 
   const runAnalysis = useCallback(
     async (targetUser: string, chosenIntensity: RoastIntensity = intensity) => {
-      const clean = targetUser.trim();
+      const clean = targetUser.trim().replace(/^@/, '');
       if (!clean) {
         setInputError('Please enter a GitHub username.');
         return;
@@ -375,6 +321,8 @@ export default function App() {
         return;
       }
 
+      const currentRequest = ++requestId.current;
+      setScanSaved(false);
       setInputError(null);
       setApiError(null);
       setLoading(true);
@@ -388,6 +336,7 @@ export default function App() {
 
       try {
         const factsResult = await executeAnalysis(clean);
+        if (currentRequest !== requestId.current) return;
         setFacts(factsResult);
         setLoading(false);
         setNarrativeLoading(true);
@@ -396,6 +345,7 @@ export default function App() {
         setNarrative(narrativeResult);
         saveScan(factsResult, narrativeResult.headlineRoast);
       } catch (err: unknown) {
+        if (currentRequest !== requestId.current) return;
         setLoading(false);
         if (err instanceof GitHubApiError && err.isRateLimit) {
           setApiError({
@@ -410,22 +360,23 @@ export default function App() {
           });
         }
       } finally {
-        setNarrativeLoading(false);
+        if (currentRequest === requestId.current) setNarrativeLoading(false);
       }
     },
     [intensity, storedScans, executeAnalysis]
   );
 
   useEffect(() => {
+    if (openedSharedLink.current) return;
+    openedSharedLink.current = true;
     const params = new URLSearchParams(window.location.search);
     const userParam = params.get('user') || params.get('username');
-    const intensityParam = params.get('intensity') as RoastIntensity | null;
-    if (intensityParam && ['gentle', 'medium', 'spicy'].includes(intensityParam)) {
-      setIntensity(intensityParam);
-    }
+    const value = params.get('intensity');
+    const sharedIntensity = value === 'gentle' || value === 'spicy' ? value : 'medium';
+    setIntensity(sharedIntensity);
     if (userParam) {
       setUsernameInput(userParam);
-      runAnalysis(userParam, intensityParam || 'medium');
+      void runAnalysis(userParam, sharedIntensity);
     }
   }, [runAnalysis]);
 
@@ -466,21 +417,17 @@ export default function App() {
     });
   };
 
-  const handleSaveProgressToCloud = (completedIds: string[]) => {
-    if (!facts) return;
-    saveRescueProgressToDatabase(facts.username, completedIds, currentUser?.username || 'anonymous').catch(
-      console.error
-    );
-  };
-
   const handleBackToHome = () => {
+    requestId.current++;
+    setLoading(false);
+    setNarrativeLoading(false);
     setShowReportView(false);
     setCurrentView('home');
   };
 
   return (
     <div
-      className={`min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 relative transition-colors ${
+      className={`min-h-screen flex flex-col overflow-x-clip selection:bg-cyan-500/30 selection:text-cyan-200 relative transition-colors ${
         theme === 'dark' ? 'bg-[#0B1020] text-slate-100' : 'bg-slate-50 text-slate-900'
       }`}
     >
@@ -717,8 +664,8 @@ export default function App() {
                         @{facts.username} ({facts.totalScore}/100)
                       </span>
                       <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400 ml-1">
-                        <CloudCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Saved to Database</span>
+                        {scanSaved && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                        <span>{scanSaved ? 'Saved in this browser' : 'Not saved'}</span>
                       </span>
                     </div>
                   </div>
@@ -985,7 +932,7 @@ export default function App() {
                         }`}>
                           <div className="flex items-center gap-2 text-xs font-semibold">
                             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                            <span>Unlocked for @{currentUser.username} • Cloud Sync Enabled</span>
+                            <span>Unlocked for @{currentUser.username} • Local profile</span>
                           </div>
                           <span className="text-[11px] font-mono text-emerald-400">Full Rescue Plan &amp; AI Doubts Unlocked</span>
                         </div>
@@ -994,7 +941,7 @@ export default function App() {
                           rescuePlan={narrative.rescuePlan}
                           username={facts.username}
                           onGenerateProfileReadme={handleGenerateProfileReadme}
-                          onSaveProgressToCloud={handleSaveProgressToCloud}
+                          key={facts.username.toLowerCase()}
                           isDark={theme === 'dark'}
                         />
 
@@ -1043,10 +990,10 @@ export default function App() {
       }`}>
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span>Roast &amp; Rescue • Cloud Data Storage Enabled</span>
+            <span>Roast &amp; Rescue • History stays in this browser</span>
             <FunnySticker emoji="☕" text="Needs More Coffee" accent="amber" />
           </div>
-          <nav aria-label="Footer navigation" className="flex items-center gap-4">
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <button
               onClick={() => {
                 handleBackToHome();
@@ -1099,9 +1046,6 @@ export default function App() {
         >
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
           <span>Tests &amp; A11y</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-            ✔ 100%
-          </span>
         </button>
       </div>
 
@@ -1142,20 +1086,10 @@ export default function App() {
           token={githubToken}
           onSaveToken={(t) => {
             setGithubToken(t);
-            try {
-              localStorage.setItem('roast_github_token', t);
-            } catch {
-              // Ignore
-            }
-            showToast('GitHub token saved! 5,000 req/hr enabled');
+            showToast('GitHub token enabled for this tab');
           }}
           onRemoveToken={() => {
             setGithubToken('');
-            try {
-              localStorage.removeItem('roast_github_token');
-            } catch {
-              // Ignore
-            }
             showToast('GitHub token removed');
           }}
           onClose={() => setShowTokenModal(false)}

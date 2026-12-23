@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { ProfileGrade } from '../types/analysis.ts';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
@@ -10,26 +10,6 @@ interface ScoreGaugeProps {
 }
 
 export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score, grade, previousScore, isDark = true }) => {
-  const [displayedScore, setDisplayedScore] = useState(0);
-
-  useEffect(() => {
-    let start = 0;
-    const duration = 1200;
-    const stepTime = 20;
-    const totalSteps = duration / stepTime;
-    const increment = score / totalSteps;
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= score) {
-        setDisplayedScore(score);
-        clearInterval(timer);
-      } else {
-        setDisplayedScore(Math.floor(start));
-      }
-    }, stepTime);
-    return () => clearInterval(timer);
-  }, [score]);
-
   let strokeColor = '#64748b';
   if (score >= 90) {
     strokeColor = '#10b981';
@@ -49,7 +29,7 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score, grade, previousSc
   return (
     <div
       role="progressbar"
-      aria-valuenow={displayedScore}
+      aria-valuenow={score}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={`Profile Audit Score: ${score} out of 100, Grade: ${grade}`}
@@ -75,7 +55,7 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score, grade, previousSc
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
-            className="transition-all duration-1000 ease-out"
+            className="motion-safe:transition-all motion-safe:duration-1000 ease-out"
           />
         </svg>
 
@@ -85,7 +65,7 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score, grade, previousSc
               isDark ? 'text-slate-100' : 'text-slate-900'
             }`}
           >
-            {displayedScore}
+            {score}
           </span>
           <span
             className={`text-[10px] font-semibold uppercase tracking-widest mt-0.5 ${

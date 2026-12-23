@@ -76,10 +76,29 @@ export class GitHubApiError extends Error {
   }
 }
 
+function canCache(token?: string): boolean {
+  // Do not share anonymous cache entries with authenticated GitHub responses or keep token data in the cache.
+  return !token?.trim();
+}
+
+function decodeReadme(content: string): string {
+  return new TextDecoder().decode(Uint8Array.from(atob(content.replace(/\s/g, '')), (char) => char.charCodeAt(0)));
+}
+
+async function optionalResource<T>(promise: Promise<T>, empty: T, absent = [404]): Promise<T> {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error instanceof GitHubApiError && absent.includes(error.status)) return empty;
+    throw error;
+  }
+}
+
 async function githubFetch<T>(endpoint: string, customToken?: string): Promise<T> {
-  const url = endpoint.startsWith('https://') ? endpoint : `https://api.github.com${endpoint}`;
+  const url = `https://api.github.com${endpoint}`;
   const response = await fetch(url, {
     headers: getAuthHeaders(customToken),
+    signal: AbortSignal.timeout(15_000),
   });
 
   const rateLimitRemaining = response.headers.get('x-ratelimit-remaining');
@@ -107,8 +126,10 @@ async function githubFetch<T>(endpoint: string, customToken?: string): Promise<T
   }
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => '');
-    throw new GitHubApiError(`GitHub API error HTTP ${response.status}: ${errorText}`, response.status);
+    throw new GitHubApiError(
+      response.status === 401 ? 'GitHub rejected this token. Remove or replace it and try again.' : `GitHub API returned HTTP ${response.status}. Try again shortly.`,
+      response.status,
+    );
   }
 
   return response.json() as Promise<T>;
@@ -116,24 +137,26 @@ async function githubFetch<T>(endpoint: string, customToken?: string): Promise<T
 
 export async function fetchUserProfile(username: string, token?: string): Promise<GitHubUserRaw> {
   const cacheKey = `user:${username.toLowerCase()}`;
-  const cached = getCached<GitHubUserRaw>(cacheKey);
+  const useCache = canCache(token);
+  const cached = useCache && getCached<GitHubUserRaw>(cacheKey);
   if (cached) return cached;
 
   const data = await githubFetch<GitHubUserRaw>(`/users/${encodeURIComponent(username)}`, token);
-  setCached(cacheKey, data);
+  if (useCache) setCached(cacheKey, data);
   return data;
 }
 
 export async function fetchUserRepos(username: string, token?: string): Promise<RawRepoItem[]> {
   const cacheKey = `repos:${username.toLowerCase()}`;
-  const cached = getCached<RawRepoItem[]>(cacheKey);
+  const useCache = canCache(token);
+  const cached = useCache && getCached<RawRepoItem[]>(cacheKey);
   if (cached) return cached;
 
   const data = await githubFetch<RawRepoItem[]>(
     `/users/${encodeURIComponent(username)}/repos?per_page=100&sort=pushed`,
     token
   );
-  setCached(cacheKey, data);
+  if (useCache) setCached(cacheKey, data);
   return data;
 }
 
@@ -142,81 +165,59 @@ export async function fetchProfileReadme(
   token?: string
 ): Promise<{ exists: boolean; length: number; content: string }> {
   const cacheKey = `profile_readme:${username.toLowerCase()}`;
-  const cached = getCached<{ exists: boolean; length: number; content: string }>(cacheKey);
+  const useCache = canCache(token);
+  const cached = useCache && getCached<{ exists: boolean; length: number; content: string }>(cacheKey);
   if (cached) return cached;
 
-  try {
-    const res = await githubFetch<{ content: string; encoding: string }>(
-      `/repos/${encodeURIComponent(username)}/${encodeURIComponent(username)}/readme`,
-      token
-    );
-    if (res && res.content) {
-      const decoded = atob(res.content.replace(/\n/g, ''));
-      const result = { exists: true, length: decoded.length, content: decoded };
-      setCached(cacheKey, result);
-      return result;
-    }
-  } catch (err: unknown) {
-    if (err instanceof GitHubApiError && err.status === 404) {
-      const result = { exists: false, length: 0, content: '' };
-      setCached(cacheKey, result);
-      return result;
-    }
-  }
-  const defaultResult = { exists: false, length: 0, content: '' };
-  setCached(cacheKey, defaultResult);
-  return defaultResult;
+  const account = encodeURIComponent(username);
+  const readme = await optionalResource(githubFetch<{ content: string } | null>(`/repos/${account}/${account}/readme`, token), null);
+  const content = readme?.content ? decodeReadme(readme.content) : '';
+  const result = { exists: readme !== null, length: [...content].length, content };
+  if (useCache) setCached(cacheKey, result);
+  return result;
 }
 
 export async function fetchRepoDetails(
   owner: string,
   repo: string,
-  _defaultBranch = 'main',
-  token?: string
+  defaultBranch = 'main',
+  token?: string,
 ): Promise<RepoDetailsRaw> {
-  const cacheKey = `repo_details:${owner.toLowerCase()}/${repo.toLowerCase()}`;
-  const cached = getCached<RepoDetailsRaw>(cacheKey);
+  const cacheKey = `repo_details:${owner.toLowerCase()}/${repo.toLowerCase()}:${defaultBranch}`;
+  const useCache = canCache(token);
+  const cached = useCache && getCached<RepoDetailsRaw>(cacheKey);
   if (cached) return cached;
 
-  let readmeContent: string | null = null;
-  try {
-    const res = await githubFetch<{ content: string }>(
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`,
-      token
-    );
-    if (res?.content) {
-      readmeContent = atob(res.content.replace(/\n/g, ''));
-    }
-  } catch {
-    readmeContent = null;
-  }
-
-  const result: RepoDetailsRaw = {
-    readmeContent,
-    languages: {},
-    treeFiles: [],
-    recentCommits: [],
+  const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  const branch = encodeURIComponent(defaultBranch);
+  const [readme, tree, commits] = await Promise.all([
+    optionalResource(githubFetch<{ content: string } | null>(`${path}/readme`, token), null),
+    optionalResource(githubFetch<{ tree: { path: string }[] } | null>(`${path}/git/trees/${branch}?recursive=1`, token), null, [404, 409]),
+    optionalResource(githubFetch<{ commit: { message: string; committer: { date: string } | null } }[]>(`${path}/commits?per_page=10`, token), [], [404, 409]),
+  ]);
+  const result = {
+    readmeContent: readme?.content ? decodeReadme(readme.content) : null,
+    languages: {}, // The profile metrics use primary language and repository size as a rough estimate.
+    treeFiles: tree?.tree.map((entry) => entry.path) ?? [],
+    recentCommits: commits.map(({ commit }) => ({ message: commit.message, date: commit.committer?.date ?? '' })),
   };
-  setCached(cacheKey, result);
+  if (useCache) setCached(cacheKey, result);
   return result;
 }
 
 export async function fetchUserPublicEvents(
   username: string,
-  token?: string
+  token?: string,
 ): Promise<Array<{ type: string; created_at: string }>> {
   const cacheKey = `events:${username.toLowerCase()}`;
-  const cached = getCached<Array<{ type: string; created_at: string }>>(cacheKey);
+  const useCache = canCache(token);
+  const cached = useCache && getCached<Array<{ type: string; created_at: string }>>(cacheKey);
   if (cached) return cached;
 
-  try {
-    const data = await githubFetch<Array<{ type: string; created_at: string }>>(
-      `/users/${encodeURIComponent(username)}/events/public?per_page=30`,
-      token
-    );
-    setCached(cacheKey, data);
-    return data;
-  } catch {
-    return [];
-  }
+  const data = await githubFetch<Array<{ type: string; created_at: string }>>(
+    `/users/${encodeURIComponent(username)}/events/public?per_page=30`,
+    token,
+  );
+  if (useCache) setCached(cacheKey, data);
+  return data;
 }

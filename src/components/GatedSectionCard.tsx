@@ -26,7 +26,7 @@ export const GatedSectionCard: React.FC<GatedSectionCardProps> = ({
         <div className="flex items-center justify-center gap-2 mb-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-200 border border-slate-300 text-black text-xs font-mono font-semibold shadow-sm">
             <Lock className="w-3.5 h-3.5 text-black" />
-            <span>MEMBER ACCESS • 100% FREE</span>
+            <span>LOCAL PROFILE</span>
           </div>
         </div>
 
@@ -34,7 +34,7 @@ export const GatedSectionCard: React.FC<GatedSectionCardProps> = ({
           Unlock @{username}&apos;s Rescue Plan &amp; AI Career Coach
         </h3>
         <p className={`text-sm sm:text-base leading-relaxed mb-6 max-w-lg mx-auto ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-          Log in or sign up to access your personalized remediation roadmap, 1-click README generators, and interactive doubt solver saved in your cloud database.
+          Use a local profile to open the rescue checklist, README templates and portfolio advice. No account sign-in is needed.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 text-left">
@@ -79,7 +79,7 @@ export const GatedSectionCard: React.FC<GatedSectionCardProps> = ({
             className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-slate-100 text-black font-bold text-sm flex items-center justify-center gap-2 shadow-md border border-slate-200 transition-all cursor-pointer"
           >
             <UserCheck className="w-4 h-4 text-black" />
-            <span>Log In / Sign Up (Free)</span>
+            <span>Set up a local profile</span>
             <ArrowRight className="w-4 h-4 text-black" />
           </button>
           <button
@@ -91,7 +91,7 @@ export const GatedSectionCard: React.FC<GatedSectionCardProps> = ({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Instant 1-Click Demo Login</span>
+            <span>Instant 1-Click Demo Profile</span>
           </button>
         </div>
 

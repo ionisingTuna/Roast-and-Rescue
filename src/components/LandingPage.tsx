@@ -74,7 +74,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const faqs = [
     {
       q: 'Where is my audit data saved and stored?',
-      a: 'All audited profiles, custom notes, developer tags, and battle results are stored permanently in your cloud database (Firestore & Supabase). You can view, search, export to JSON/CSV, and manage your stored data anytime by clicking "Database Vault" in the navigation bar.',
+      a: 'Audits, notes, tags and battle results stay in this browser. You can view, search, export to JSON/CSV, and manage your stored data anytime by clicking "Database Vault" in the navigation bar.',
     },
     {
       q: 'Will running an audit modify anything in my GitHub account?',
@@ -86,7 +86,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     },
     {
       q: 'What is the GitHub API rate limit and how do I bypass it?',
-      a: 'Unauthenticated requests to GitHub are capped at 60/hr per IP address. You can instantly bypass this by clicking "Token" in the top bar to add your free Personal Access Token, or click any of our instant demo profiles.',
+      a: 'Unauthenticated requests to GitHub are capped at 60/hr per IP address. You can use a higher authenticated limit by clicking "Token" in the top bar to add your free Personal Access Token, or click any of our instant demo profiles.',
     },
     {
       q: 'Can I add manual entries or custom developer notes to the database?',
@@ -102,7 +102,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold mb-6 shadow-md transition-all border bg-[#141C2F] border-[#263247] text-slate-200">
           <Sparkles className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-          <span className="font-mono tracking-tight">DEVELOPER AUDIT ENGINE • CLOUD VAULT</span>
+          <span className="font-mono tracking-tight">DEVELOPER AUDIT ENGINE • BROWSER VAULT</span>
           <span className="hidden sm:inline text-slate-600" aria-hidden="true">|</span>
           <span className="hidden sm:inline text-cyan-300 font-mono text-[11px]">Database Storage Enabled</span>
         </div>
@@ -119,7 +119,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <p className={`text-base sm:text-lg max-w-2xl mx-auto mb-8 leading-relaxed font-normal ${
           isDark ? 'text-slate-300' : 'text-slate-600'
         }`}>
-          Get data-grounded code audits, witty constructive roasts, the recruiter&apos;s 30-second verdict, and store all your developer benchmarks in a persistent cloud database vault.
+          Get data-grounded code audits, witty constructive roasts, the recruiter&apos;s 30-second verdict, and store all your developer benchmarks in a vault saved in this browser.
         </p>
 
         {/* SEARCH & AUDIT FORM */}
@@ -129,7 +129,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             : 'bg-white border-slate-200 shadow-slate-200/60'
         }`}>
           <div className="absolute -top-3 right-6 px-2.5 py-0.5 rounded-full bg-[#182238] border border-[#263247] text-[10px] font-mono text-cyan-300 tracking-wider uppercase">
-            ⚡ Instant Deep Audit &amp; Cloud Save
+            ⚡ Instant Audit &amp; Browser History
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -352,7 +352,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               100%
             </div>
             <div className={`text-xs mt-1 font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Cloud Stored in Firestore &amp; Supabase
+              History on this device
             </div>
           </div>
           <div className="text-center">
@@ -392,7 +392,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             Everything You Need To Fix &amp; Track Portfolios
           </h2>
           <p className={`text-sm sm:text-base mt-2 max-w-xl mx-auto ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-            Move from generic repository graveyards to standout profiles, with persistent cloud storage for every scan.
+            Move from generic repository graveyards to standout profiles, with scan history saved in this browser.
           </p>
         </div>
 
@@ -407,7 +407,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Persistent Database Storage
             </h3>
             <p className={`text-xs sm:text-sm leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-              Secure cloud collections for candidate audits, custom tags, private evaluation notes, and full CSV/JSON export capability.
+              Keep scan notes and tags in this browser, and export to CSV or JSON.
             </p>
           </div>
 
@@ -658,7 +658,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               }`}
             >
               <Sparkles className="w-4 h-4 text-cyan-400" aria-hidden="true" />
-              <span>Log In / Sign Up (Free)</span>
+              <span>Set up a local profile</span>
             </button>
           </div>
         </div>

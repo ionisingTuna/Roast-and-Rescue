@@ -10,8 +10,9 @@ console.log('🚀 ROAST & RESCUE MASTER TEST & ACCESSIBILITY RUNNER 🚀');
 console.log('========================================================\n');
 
 const testSuites = [
+  { name: 'Audit reliability and browser storage', file: 'tests/reliability.test.ts' },
   { name: 'Deterministic Scoring Suite', file: 'tests/scoring.test.ts' },
-  { name: 'WCAG 2.1 AA Accessibility (A11y) Suite', file: 'tests/accessibility.test.ts' },
+  { name: 'Palette and accessibility fixture checks', file: 'tests/accessibility.test.ts' },
   { name: 'Components & Edge Cases Suite', file: 'tests/components.test.ts' },
 ];
 
