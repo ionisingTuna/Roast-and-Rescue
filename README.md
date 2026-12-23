@@ -1,5 +1,7 @@
 # 🔥 Roast & Rescue
 
+> Promo video: [Watch the 8 second promo](promo/promo.mp4)
+
 > **Developer GitHub Portfolio Auditor & Career Rescue Engine**  
 > *Objective 100-point deterministic rubric, constructive developer roasts, recruiter 30-second verdict, and persistent cloud database storage via Supabase & Firestore.*
 
