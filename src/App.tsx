@@ -427,7 +427,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 relative transition-colors ${
+      className={`min-h-screen flex flex-col overflow-x-clip selection:bg-cyan-500/30 selection:text-cyan-200 relative transition-colors ${
         theme === 'dark' ? 'bg-[#0B1020] text-slate-100' : 'bg-slate-50 text-slate-900'
       }`}
     >
@@ -993,7 +993,7 @@ export default function App() {
             <span>Roast &amp; Rescue • History stays in this browser</span>
             <FunnySticker emoji="☕" text="Needs More Coffee" accent="amber" />
           </div>
-          <nav aria-label="Footer navigation" className="flex items-center gap-4">
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <button
               onClick={() => {
                 handleBackToHome();
